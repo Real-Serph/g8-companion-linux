@@ -17,6 +17,11 @@ def api(route,data=None):
     if 'failure' in response: raise RuntimeError(response['failure'])
     return response['data']
 config=api('load') or {}
+language=config.get('privateContent',{}).get('language','de')
+translations=json.loads((root/'en.json').read_text(encoding='utf-8')) if language=='en' else {}
+def tr(message):
+    return translations.get(message,message)
+
 model=config.setdefault('modelContent',{})
 model['app']='G8-1'
 saved=model.setdefault('saved',[])
@@ -45,6 +50,7 @@ class Choice(G.MenuButton):
     def __init__(self):
         super().__init__()
         self.values=[]
+        self.captions=[]
         self.index=-1
         self.popup_panel=G.Popover.new(self)
         self.set_popover(self.popup_panel)
@@ -56,10 +62,11 @@ class Choice(G.MenuButton):
         scroll.add(self.options)
         self.popup_panel.add(scroll)
         scroll.show_all()
-    def append_text(self,text):
+    def append_text(self,text,caption=None):
         idx=len(self.values)
         self.values.append(text)
-        opt=add(self.options,G.Button(label=text))
+        self.captions.append(text if caption is None else caption)
+        opt=add(self.options,G.Button(label=self.captions[-1]))
         opt.get_child().set_xalign(0)
         opt.connect('clicked',lambda *_:self.pick(idx))
         opt.show_all()
@@ -69,15 +76,16 @@ class Choice(G.MenuButton):
     def remove_all(self):
         for child in self.options.get_children():child.destroy()
         self.values=[]
+        self.captions=[]
         self.index=-1
     def get_active(self):return self.index
     def get_active_text(self):return self.values[self.index] if self.index>=0 else None
     def set_active(self,n):
         if self.index==n:return
         self.index=n
-        self.set_label((self.get_active_text() or '')+'   ▾')
+        self.set_label((self.captions[n] if n>=0 else '')+'   ▾')
         for i,b in enumerate(self.options.get_children()):
-            b.set_label(('✓  ' if i==n else '     ')+self.values[i])
+            b.set_label(('✓  ' if i==n else '     ')+self.captions[i])
         self.emit('changed')
 def combo(parent,items):
     c=add(parent,Choice())
@@ -172,7 +180,7 @@ def page(name):
     viewport.add(p)
     tabs.append_page(viewport,G.Label(label=name))
     return p
-main=page('Übersicht')
+main=page(tr('Übersicht'))
 main.set_margin_top(0)
 hero=add(main,G.Overlay())
 
@@ -180,7 +188,6 @@ art=G.DrawingArea()
 art.set_size_request(-1,152)
 hero.add(art)
 def banner(widget,ctx):
-    import cairo
     width=widget.get_allocated_width()
     height=widget.get_allocated_height()
     ctx.set_source_rgb(.117,.12,.14)
@@ -198,13 +205,6 @@ def banner(widget,ctx):
         ctx.curve_to(250,138,368,15+i*4,450,98)
         ctx.curve_to(533,183-i*4,588,-36+i*7,691,56+i*3)
         ctx.stroke()
-    for i,h in enumerate([20,42,70,95,66,34,13]):
-        ctx.set_source_rgb(1,.48,.21)
-        ctx.set_line_width(8)
-        ctx.set_line_cap(cairo.LINE_CAP_ROUND)
-        ctx.move_to(419+i*16-h*.09,98+h/2)
-        ctx.line_to(419+i*16+h*.09,98-h/2)
-        ctx.stroke()
     ctx.restore()
 art.connect('draw',banner)
 info=G.Box(orientation=G.Orientation.VERTICAL,spacing=9,halign=G.Align.START)
@@ -212,8 +212,26 @@ info.get_style_context().add_class('bannertext')
 hero.add_overlay(info)
 info.set_margin_start(20)
 info.set_valign(G.Align.CENTER)
-status=add(info,G.Label(label='Verbinde …',xalign=0))
-add(info,G.Label(xalign=0)).set_markup('<span size="18000" weight="bold">Sound Blaster G8</span>')
+status=add(info,G.Label(label=tr('Verbinde …'),xalign=0))
+title_row=box(info)
+title_row.set_spacing(8)
+add(title_row,G.Label(xalign=0)).set_markup('<span size="18000" weight="bold">Sound Blaster G8</span>')
+# Draw the companion mark beside the device name.
+def draw_mark(widget,ctx):
+    import cairo
+    ctx.scale(widget.get_allocated_width()/128,widget.get_allocated_height()/128)
+    ctx.set_source_rgb(1,.51,.24)
+    ctx.set_line_width(8)
+    ctx.set_line_cap(cairo.LINE_CAP_ROUND)
+    for i,height in enumerate((14,30,54,76,52,26,10)):
+        x=19+i*15
+        ctx.move_to(x,64+height/2)
+        ctx.rel_line_to(height*.18,-height)
+        ctx.stroke()
+mark=add(title_row,G.DrawingArea())
+mark.set_size_request(35,35)
+mark.set_valign(G.Align.CENTER)
+mark.connect('draw',draw_mark)
 body=box(main,expand=True)
 left=card(body,True)
 row=box(left)
@@ -235,8 +253,8 @@ right.set_valign(G.Align.CENTER)
 right.set_size_request(264,-1)
 audio=card(sidebar)
 row=box(audio)
-add(row,G.Label(label='Pegel'))
-mute=add(row,G.ToggleButton(label='Stumm'))
+add(row,G.Label(label=tr('Pegel')))
+mute=add(row,G.ToggleButton(label=tr('Stumm')))
 volume=scale(audio,0,100)
 volume.set_value_pos(G.PositionType.RIGHT)
 quick=card(right)
@@ -251,11 +269,11 @@ def shortcut(name,desc):
     add(text,G.Label(xalign=0)).set_markup("<b>"+name+"</b>")
     add(text,G.Label(xalign=0)).set_markup('<small>'+desc+'</small>')
     return add(row,G.Switch(valign=G.Align.CENTER))
-quick_eq=shortcut('Equalizer','10 Frequenzbänder')
-direct=shortcut('Direct Mode','Signal ohne Effekte')
-scout=shortcut('Scout Mode','Schritte hervorheben')
+quick_eq=shortcut('Equalizer',tr('10 Frequenzbänder'))
+direct=shortcut('Direct Mode',tr('Signal ohne Effekte'))
+scout=shortcut('Scout Mode',tr('Schritte hervorheben'))
 def output_report(choice=None):
-    if choice not in (None,2,4):raise ValueError('Ausgang ungültig')
+    if choice not in (None,2,4):raise ValueError(tr('Ausgang ungültig'))
     payload=bytes([90,44,1,1]) if choice is None else bytes([90,44,5,0,choice])
     fd=os.open(device_node(),os.O_RDWR|os.O_NONBLOCK)
     try:
@@ -272,7 +290,7 @@ def display_route(value):
         btn.handler_block(btn.route_id)
         btn.set_active(value==code)
         btn.handler_unblock(btn.route_id)
-    led.set_text({2:'○  LED aus',4:'●  LED leuchtet weiß'}.get(value,'Status unbekannt'))
+    led.set_text({2:tr('○  LED aus'),4:tr('●  LED leuchtet weiß')}.get(value,tr('Status unbekannt')))
 def select_route(btn,code):
     if not btn.get_active():
         display_route(code)
@@ -280,16 +298,16 @@ def select_route(btn,code):
     try:
         actual=output_report(code)
         display_route(actual)
-        if actual!=code:notice.set_text('Ausgang nicht bestätigt')
+        if actual!=code:notice.set_text(tr('Ausgang nicht bestätigt'))
     except Exception as exc:
         display_route(None)
-        notice.set_text(str(exc))
+        notice.set_text(tr(str(exc)))
 def read_route():
     try:display_route(output_report())
     except (OSError,RuntimeError):display_route(None)
     return True
 add(quick,G.Separator())
-heading(box(quick),'Audioausgang')
+heading(box(quick),tr('Audioausgang'))
 routes={}
 routebar=box(quick)
 routebar.set_spacing(2)
@@ -307,29 +325,66 @@ led=add(quick,G.Label(xalign=0))
 
 eq=page('Equalizer')
 row=box(eq)
-enable=add(row,G.CheckButton(label='Equalizer aktiv'))
+enable=add(row,G.CheckButton(label=tr('Equalizer aktiv')))
 custom=config.setdefault('privateContent',{}).setdefault('eq_saved',{})
-preset=combo(row,['Individuell',*presets,*custom])
-eqname=add(row,G.Entry(placeholder_text='EQ-Name',max_length=24))
+preset=add(row,Choice())
+def fill_presets():
+    for key in ['Individuell',*presets]:
+        preset.append_text(key,tr(key))
+    for key in custom:
+        preset.append_text(key)
+fill_presets()
+eqname=add(row,G.Entry(placeholder_text=tr('EQ-Name'),max_length=24))
 eqname.set_width_chars(12)
 curve=add(eq,G.DrawingArea())
-curve.set_size_request(-1,104)
+curve.set_size_request(-1,156)
 def draw_curve(widget,ctx):
-    width=widget.get_allocated_width()
-    height=widget.get_allocated_height()
-    ctx.set_source_rgba(.5,.53,.6,.35)
-    ctx.set_line_width(1)
-    for y in [10,height/2,height-10]:
-        ctx.move_to(0,y)
-        ctx.line_to(width,y)
-    ctx.stroke()
-    ctx.set_source_rgb(1,.5,.22)
-    ctx.set_line_width(2)
-    for i,slider in enumerate(bands):
-        x=(i+.5)*width/10
-        y=height/2-slider.get_value()*(height-20)/24
-        ctx.line_to(x,y)
-    ctx.stroke()
+    import cairo
+    from math import pi
+    width,height=widget.get_allocated_width(),widget.get_allocated_height()
+    dark=colors.get_active()==1 or (colors.get_active()==0 and prefer_dark)
+    bg=(.105,.113,.132) if dark else (.985,.985,.99)
+    ink=(.78,.80,.85) if dark else (.24,.27,.32)
+    accent=(1,.50,.23) if dark else (.78,.29,.035)
+    ctx.save()
+    for x,y,a in ((width-11,11,-pi/2),(width-11,height-11,0),(11,height-11,pi/2),(11,11,pi)):
+        ctx.arc(x,y,10,a,a+pi/2)
+    ctx.close_path()
+    ctx.set_source_rgb(*bg)
+    ctx.fill_preserve()
+    ctx.clip()
+    mid=height/2
+    unit=(height-30)/24
+    gap=columns.get_spacing()
+    step=(width+gap)/len(bands)
+    pts=[((i+.5)*step-gap/2, mid-slider.get_value()*unit) for i,slider in enumerate(bands)]
+    ctx.set_font_size(10)
+    for db in (-12,-6,0,6,12):
+        y=mid-db*unit
+        ctx.set_source_rgba(*ink,.36 if db==0 else .13)
+        ctx.set_line_width(1)
+        ctx.move_to(32,y+.5);ctx.line_to(width-11,y+.5);ctx.stroke()
+        ctx.set_source_rgba(*ink,.86)
+        ctx.move_to(9,y+3);ctx.show_text(f'{db:+d}' if db else '0')
+    for x,y in pts:
+        ctx.set_source_rgba(*ink,.09)
+        ctx.move_to(x,14);ctx.line_to(x,height-14);ctx.stroke()
+    ctx.move_to(*pts[0])
+    for (x0,y0),(x1,y1) in zip(pts,pts[1:]):
+        dx=(x1-x0)*.39
+        ctx.curve_to(x0+dx,y0,x1-dx,y1,x1,y1)
+    path=ctx.copy_path()
+    ctx.line_to(pts[-1][0],mid);ctx.line_to(pts[0][0],mid);ctx.close_path()
+    fill=cairo.LinearGradient(0,14,0,height-14)
+    for position,alpha in ((0,.34),(.5,.055),(1,.29)):
+        fill.add_color_stop_rgba(position,*accent,alpha)
+    ctx.set_source(fill);ctx.fill()
+    ctx.append_path(path);ctx.set_source_rgb(*accent);ctx.set_line_width(2.6);ctx.stroke()
+    for x,y in pts:
+        ctx.arc(x,y,3.8,0,2*pi)
+        ctx.set_source_rgb(*bg);ctx.fill_preserve()
+        ctx.set_source_rgb(*accent);ctx.set_line_width(1.7);ctx.stroke()
+    ctx.restore()
 curve.connect('draw',draw_curve)
 bands=[]
 columns=box(eq,expand=True)
@@ -338,13 +393,13 @@ for hz in '31 62 125 250 500 1k 2k 4k 8k 16k'.split():
     column=box(columns,True,True)
     bands.append(scale(column,-12,12,True))
     add(column,G.Label(label=hz))
-add(eq,G.Label(label='Frequenz in Hz · Pegel in dB'))
-profiles=page('Profile')
+add(eq,G.Label(label=tr('Frequenz in Hz · Pegel in dB')))
+profiles=page(tr('Profile'))
 create=card(profiles)
 row=box(create)
-heading(row,'Klangprofile')
+heading(row,tr('Klangprofile'))
 listing=box(profiles,True)
-settings=page('Einstellungen')
+settings=page(tr('Einstellungen'))
 prefs=card(settings)
 private=config.setdefault('privateContent',{})
 private.setdefault('eq_saved',{})
@@ -353,12 +408,40 @@ def setting(title):
     line.set_size_request(-1,43)
     add(line,G.Label(label=title,xalign=0),True)
     return line
-colors=combo(setting('Darstellung'),['System','Dunkel','Hell'])
+language_row=setting(tr('App-Sprache'))
+language_choice=combo(language_row,['Deutsch','English'])
+language_choice.set_active(1 if language=='en' else 0)
+restart=add(language_row,G.Button(label='Restart app' if language=='en' else 'App neu starten'))
+restart.set_no_show_all(True)
+def choose_language(widget):
+    selected=('de','en')[widget.get_active()]
+    previous=private.get('language',language)
+    private['language']=selected
+    try:
+        api('save',config)
+    except Exception as exc:
+        private['language']=previous
+        widget.handler_block(language_handler)
+        widget.set_active(1 if previous=='en' else 0)
+        widget.handler_unblock(language_handler)
+        notice.set_text(tr(str(exc)))
+        return
+    restart.set_label('Restart app' if selected=='en' else 'App neu starten')
+    restart.set_visible(selected!=language)
+    notice.set_text(('English will be used at the next start.' if selected=='en' else 'Deutsch wird beim nächsten Start verwendet.') if selected!=language else '')
+language_handler=language_choice.connect('changed',choose_language)
+restart_requested=False
+def restart_app(*args):
+    global restart_requested
+    restart_requested=True
+    G.main_quit()
+restart.connect('clicked',restart_app)
+colors=combo(setting(tr('Darstellung')),['System',tr('Dunkel'),tr('Hell')])
 themes=['auto','dark','light']
 colors.set_active(themes.index(private.get('theme','auto')))
-compact=add(setting('Kompakte Geräteansicht'),G.Switch(valign=G.Align.CENTER))
+compact=add(setting(tr('Kompakte Geräteansicht')),G.Switch(valign=G.Align.CENTER))
 compact.set_active(private.get('compact',False))
-formats=add(setting('Audioformat anzeigen'),G.Switch(valign=G.Align.CENTER))
+formats=add(setting(tr('Audioformat anzeigen')),G.Switch(valign=G.Align.CENTER))
 formats.set_active(private.get('format',True))
 def appearance(*args):
     global prefer_dark
@@ -434,7 +517,7 @@ def device_node():
             if (interface/'bInterfaceNumber').read_text().strip()=='04' and (usb/'idVendor').read_text().strip().lower()=='041e' and (usb/'idProduct').read_text().strip().lower()=='329b':
                 nodes.append(Path('/dev')/node.name)
         except OSError:continue
-    if len(nodes)!=1:raise RuntimeError('G8 an USB-1 nicht eindeutig erkannt')
+    if len(nodes)!=1:raise RuntimeError(tr('G8 an USB-1 nicht eindeutig erkannt'))
     return nodes[0]
 def read_direct():
     fd=os.open(device_node(),os.O_RDWR|os.O_NONBLOCK)
@@ -452,10 +535,10 @@ def read_direct():
 def report(payload):
     decoder_frames=[bytes.fromhex('5a1207019702'+v) for v in ('00000040','0000803f','00004040')]
     if payload not in decoder_frames+[bytes.fromhex('5a9b0103')]+[bytes([90,57,3,0,k,v]) for k in (14,28) for v in (0,1)]:
-        raise ValueError('Unbekannter Gerätebefehl')
+        raise ValueError(tr('Unbekannter Gerätebefehl'))
     fd=os.open(device_node(),os.O_RDWR|os.O_NONBLOCK)
     try:
-        if os.write(fd,b'\0'+payload.ljust(64,b'\0'))!=65:raise RuntimeError('USB-Schreibfehler')
+        if os.write(fd,b'\0'+payload.ljust(64,b'\0'))!=65:raise RuntimeError(tr('USB-Schreibfehler'))
         if payload[1]==155:return
         deadline=time.monotonic()+1
         while time.monotonic()<deadline:
@@ -464,11 +547,11 @@ def report(payload):
             if not reply:break
             if payload in decoder_frames:
                 if reply.startswith(bytes.fromhex('5a020a1200')):return
-                if reply.startswith(bytes.fromhex('5a92')):raise RuntimeError('Decoder-Befehl abgelehnt')
+                if reply.startswith(bytes.fromhex('5a92')):raise RuntimeError(tr('Decoder-Befehl abgelehnt'))
                 continue
             if reply.startswith(bytes([90,2,10,57,0])+payload[4:]):return
-            if reply.startswith(bytes([90,185])):raise RuntimeError('G8 lehnt die Einstellung ab')
-        raise RuntimeError('Keine Bestätigung der G8')
+            if reply.startswith(bytes([90,185])):raise RuntimeError(tr('G8 lehnt die Einstellung ab'))
+        raise RuntimeError(tr('Keine Bestätigung der G8'))
     finally:os.close(fd)
 device_group=card(settings)
 heading(box(device_group),'Sound Blaster G8  ·  USB-1')
@@ -481,7 +564,7 @@ def session_path():
     return folder/('confirmed-'+Path('/proc/sys/kernel/random/boot_id').read_text().strip()+'-'+token+'.json')
 def show_confirmed(code,value):
     state=states[code]
-    state.set_text(('Ein' if value else 'Aus')+' · zuletzt bestätigt' if type(value)==bool else 'Nicht ausgelesen')
+    state.set_text((tr('Ein') if value else tr('Aus'))+tr(' · zuletzt bestätigt') if type(value)==bool else tr('Nicht ausgelesen'))
     for enabled,btn in state.actions.items():
         css=btn.get_style_context()
         if value is enabled:css.add_class('suggested-action')
@@ -506,37 +589,38 @@ def device_option(title,desc,code):
     text.set_spacing(3)
     add(text,G.Label(xalign=0)).set_markup('<b>'+title+'</b>')
     add(text,G.Label(label=desc,xalign=0,wrap=True,max_width_chars=44))
-    state=add(line,G.Label(label='Nicht ausgelesen',wrap=True,max_width_chars=16))
+    state=add(line,G.Label(label=tr('Nicht ausgelesen'),wrap=True,max_width_chars=16))
     state.actions={}
-    state.set_tooltip_text('Die G8 bestätigt Änderungen. Nach einer neuen USB-Verbindung ist der Zustand offen.')
+    state.set_tooltip_text(tr('Die G8 bestätigt Änderungen. Nach einer neuen USB-Verbindung ist der Zustand offen.'))
     states[code]=state
     def write(btn,enabled):
         try:
             path=session_path()
             report(bytes([90,57,3,0,code,int(enabled)]))
-            if session_path()!=path:raise RuntimeError('G8 neu verbunden')
+            if session_path()!=path:raise RuntimeError(tr('G8 neu verbunden'))
             show_confirmed(code,enabled)
             remember_state(path,code,enabled)
-            notice.set_text(title+' · von der G8 bestätigt')
+            notice.set_text(title+tr(' · von der G8 bestätigt'))
         except Exception as exc:
             show_confirmed(code,None)
             if "path" in locals():
                 try:remember_state(path,code,None)
                 except OSError:pass
-            notice.set_text(str(exc))
+            notice.set_text(tr(str(exc)))
     for enabled in (False,True):
-        btn=add(line,G.Button(label='Ein' if enabled else 'Aus',valign=G.Align.CENTER))
+        btn=add(line,G.Button(label=tr('Ein') if enabled else tr('Aus'),valign=G.Align.CENTER))
         state.actions[enabled]=btn
         btn.connect('clicked',write,enabled)
-device_option('Volume Sync','Drehregler mit der Systemlautstärke koppeln. Beim Wechsel kann sich der Pegel ändern.',28)
-device_option('Sound Blaster Logo LED','Beleuchtung des Logos auf der G8',14)
+device_option('Volume Sync',tr('Drehregler mit der Systemlautstärke koppeln. Beim Wechsel kann sich der Pegel ändern.'),28)
+device_option('Sound Blaster Logo LED',tr('Beleuchtung des Logos auf der G8'),14)
 def clear_states():
     for code in states:show_confirmed(code,None)
 def factory_reset(*args):
     global pending,applied
-    dialog=G.MessageDialog(transient_for=w,modal=True,message_type=G.MessageType.WARNING,buttons=G.ButtonsType.CANCEL,text='G8 auf Werkseinstellungen zurücksetzen?')
-    dialog.format_secondary_text('Die G8 verliert ihre Geräteeinstellungen und trennt kurz die USB-Verbindung. Lokale Profile bleiben erhalten. Nimm die Kopfhörer ab und prüfe vor der Wiedergabe die Lautstärke.')
-    dialog.add_button('Jetzt zurücksetzen',G.ResponseType.OK).get_style_context().add_class('destructive-action')
+    dialog=G.MessageDialog(transient_for=w,modal=True,message_type=G.MessageType.WARNING,buttons=G.ButtonsType.NONE,text=tr('G8 auf Werkseinstellungen zurücksetzen?'))
+    dialog.add_button(tr('Abbrechen'),G.ResponseType.CANCEL)
+    dialog.format_secondary_text(tr('Die G8 verliert ihre Geräteeinstellungen und trennt kurz die USB-Verbindung. Lokale Profile bleiben erhalten. Nimm die Kopfhörer ab und prüfe vor der Wiedergabe die Lautstärke.'))
+    dialog.add_button(tr('Jetzt zurücksetzen'),G.ResponseType.OK).get_style_context().add_class('destructive-action')
     dialog.set_default_response(G.ResponseType.CANCEL)
     result=dialog.run()
     dialog.destroy()
@@ -550,29 +634,29 @@ def factory_reset(*args):
         applied=None
         old_session.unlink(missing_ok=True)
         clear_states()
-        notice.set_text('Reset gesendet · USB-Verbindung wird neu aufgebaut')
-    except Exception as exc:notice.set_text(str(exc))
+        notice.set_text(tr('Reset gesendet · USB-Verbindung wird neu aufgebaut'))
+    except Exception as exc:notice.set_text(tr(str(exc)))
 resetrow=box(device_group)
-add(resetrow,G.Label(label='Werkseinstellungen',xalign=0),True)
+add(resetrow,G.Label(label=tr('Werkseinstellungen'),xalign=0),True)
 reset_button=add(resetrow,G.Button(label='Reset Device'))
 reset_button.connect('clicked',factory_reset)
 settings.reorder_child(device_group,0)
 
 help_btn=add(resetrow,G.MenuButton(label='ⓘ'))
-help_btn.set_tooltip_text('Werksreset am Gerät')
+help_btn.set_tooltip_text(tr('Werksreset am Gerät'))
 help_pop=G.Popover.new(help_btn)
-help_pop.add(G.Label(label='SBX und HP/SPK gleichzeitig 5 Sekunden gedrückt halten.\nDie G8 trennt kurz die Verbindung. Lokale Profile bleiben erhalten.',xalign=0,margin=14,wrap=True))
+help_pop.add(G.Label(label=tr('SBX und HP/SPK gleichzeitig 5 Sekunden gedrückt halten.\nDie G8 trennt kurz die Verbindung. Lokale Profile bleiben erhalten.'),xalign=0,margin=14,wrap=True))
 help_pop.get_child().show()
 help_btn.set_popover(help_pop)
 hardware=card(settings)
-heading(box(hardware),'Gerätedaten')
+heading(box(hardware),tr('Gerätedaten'))
 for f in Path('/sys/bus/usb/devices').glob('*/idProduct'):
     if f.read_text().strip()=='329b' and (f.parent/'idVendor').read_text().strip()=='041e':
-        if (f.parent/'serial').exists():add(hardware,G.Label(xalign=0,label='Seriennummer   ·   '+(f.parent/'serial').read_text().strip()))
-        add(hardware,G.Label(xalign=0,label='USB-Geräterevision   ·   '+(f.parent/'bcdDevice').read_text().strip()))
+        if (f.parent/'serial').exists():add(hardware,G.Label(xalign=0,label=tr('Seriennummer   ·   ')+(f.parent/'serial').read_text().strip()))
+        add(hardware,G.Label(xalign=0,label=tr('USB-Geräterevision   ·   ')+(f.parent/'bcdDevice').read_text().strip()))
 thanks=card(settings)
-heading(box(thanks),'Danksagung und Quellen')
-for line in (root/'DANK.md').read_text().splitlines():
+heading(box(thanks),tr('Danksagung und Quellen'))
+for line in (root/('CREDITS.md' if language=='en' else 'DANK.md')).read_text().splitlines():
     if line.startswith('- ['):
         title,url=line[3:].split('](',1)
         url,desc=url.split(') – ',1)
@@ -592,7 +676,7 @@ def button(parent,title,fn):
     b=add(parent,G.Button(label=title))
     def clicked(*args):
         try:fn()
-        except Exception as e:notice.set_text(str(e))
+        except Exception as e:notice.set_text(tr(str(e)))
     b.connect('clicked',clicked)
     return b
 def sound():
@@ -615,7 +699,7 @@ def mirror_mode(active):
     mirroring=True
     try:
         mode.set_active(1 if active else 0)
-        notice.set_text('Direct Mode am Gerät aktiviert' if active else 'Direct Mode am Gerät deaktiviert')
+        notice.set_text(tr('Direct Mode am Gerät aktiviert') if active else tr('Direct Mode am Gerät deaktiviert'))
     finally:mirroring=False
 
 def check_mode():
@@ -629,12 +713,12 @@ def queue_apply():
     global pending
     if pending:GLib.source_remove(pending)
     pending=GLib.timeout_add(260,send)
-    notice.set_text('Übertrage …')
+    notice.set_text(tr('Übertrage …'))
 def send():
     global pending
     pending=0
     try:apply()
-    except Exception as exc:notice.set_text(str(exc))
+    except Exception as exc:notice.set_text(tr(str(exc)))
     return False
 
 def refresh(*args):
@@ -673,16 +757,16 @@ def activate_profile(item):
     select_page(0)
     queue_apply()
 def profile_editor(index=None):
-    dialog=G.Dialog(title='Neues Profil' if index is None else 'Profil umbenennen',transient_for=w,modal=True)
+    dialog=G.Dialog(title=tr('Neues Profil') if index is None else tr('Profil umbenennen'),transient_for=w,modal=True)
     header=G.HeaderBar(title=dialog.get_title(),show_close_button=True)
     dialog.set_titlebar(header)
-    dialog.add_button('Abbrechen',G.ResponseType.CANCEL)
-    dialog.add_button('Speichern',G.ResponseType.OK).get_style_context().add_class('suggested-action')
+    dialog.add_button(tr('Abbrechen'),G.ResponseType.CANCEL)
+    dialog.add_button(tr('Speichern'),G.ResponseType.OK).get_style_context().add_class('suggested-action')
     dialog.get_content_area().set_margin_bottom(8)
     dialog.get_action_area().set_spacing(8)
     dialog.get_action_area().set_border_width(10)
     dialog.set_default_response(G.ResponseType.OK)
-    entry=G.Entry(placeholder_text='Profilname',max_length=28,activates_default=True,margin=16)
+    entry=G.Entry(placeholder_text=tr('Profilname'),max_length=28,activates_default=True,margin=16)
     if index is not None:entry.set_text(saved[index]['name'])
     dialog.get_content_area().add(entry)
     dialog.show_all()
@@ -691,16 +775,18 @@ def profile_editor(index=None):
     dialog.destroy()
     if answer!=G.ResponseType.OK:return
     names=[it['name'].casefold() for it in builtin]+[it['name'].casefold() for j,it in enumerate(saved) if j!=index]
-    if not name or name.casefold() in names:raise ValueError('Bitte einen freien Profilnamen wählen')
+    if not name or name.casefold() in names:raise ValueError(tr('Bitte einen freien Profilnamen wählen'))
     if index is None:
-        if len(saved)>=8:raise ValueError('Alle acht Speicherplätze sind belegt')
+        if len(saved)>=8:raise ValueError(tr('Alle acht Speicherplätze sind belegt'))
         saved.append(dict(name=name,sound=sound()))
     else:saved[index]['name']=name
     persist()
     refill(0)
-    notice.set_text('Profil gespeichert')
+    notice.set_text(tr('Profil gespeichert'))
 def overwrite(index):
-    d=G.MessageDialog(transient_for=w,modal=True,buttons=G.ButtonsType.OK_CANCEL,text='„'+saved[index]['name']+'“ mit den aktuellen Klangwerten überschreiben?')
+    d=G.MessageDialog(transient_for=w,modal=True,buttons=G.ButtonsType.NONE,text=tr('„{}“ mit den aktuellen Klangwerten überschreiben?').format(saved[index]['name']))
+    d.add_button(tr('Abbrechen'),G.ResponseType.CANCEL)
+    d.add_button('OK',G.ResponseType.OK)
     answer=d.run()
     d.destroy()
     if answer==G.ResponseType.OK:
@@ -709,7 +795,7 @@ def overwrite(index):
         refill(0)
 def refill(index):
     for child in listing.get_children():child.destroy()
-    for title,items in [('Eigene Profile',saved),('Vorlagen',builtin)]:
+    for title,items in [(tr('Eigene Profile'),saved),(tr('Vorlagen'),builtin)]:
         if not items:continue
         heading(box(listing),title)
         grid=add(listing,G.Grid(column_spacing=10,row_spacing=10,column_homogeneous=True))
@@ -727,28 +813,28 @@ def refill(index):
             action.add(label)
             active=item['sound']==sound()
             if active:tile.get_style_context().add_class('chosen')
-            label.set_markup('<b>'+('✓  ' if active else '')+GLib.markup_escape_text(name)+'</b>')
+            label.set_markup('<b>'+('✓  ' if active else '')+GLib.markup_escape_text(tr(name) if items is builtin else name)+'</b>')
             action.connect('clicked',lambda btn,p=item:activate_profile(p))
             if items is saved:
                 menu=add(line,G.MenuButton(label='⋯'))
                 pop=G.Popover.new(menu)
                 actions=G.Box(orientation=G.Orientation.VERTICAL,margin=6,spacing=4)
                 pop.add(actions)
-                for caption,fn in [('Umbenennen',profile_editor),('Aktualisieren',overwrite),('Löschen',delete)]:
+                for caption,fn in [(tr('Umbenennen'),profile_editor),(tr('Aktualisieren'),overwrite),(tr('Löschen'),delete)]:
                     button(actions,caption,lambda f=fn,n=i,popover=pop:(popover.popdown(),f(n)))
                 actions.show_all()
                 menu.set_popover(pop)
             data=item['sound']
-            desc=descriptions.get(name,'Eigene Klangeinstellungen')
+            desc=descriptions.get(name,tr('Eigene Klangeinstellungen'))
             summary=add(tile,G.Button(label=desc))
             summary.get_child().set_xalign(0)
             summary.get_child().set_line_wrap(True)
             summary.get_style_context().add_class('profile')
             summary.connect('clicked',lambda btn,p=item:activate_profile(p))
-            detail=add(tile,G.Expander(label='Reglerwerte'))
+            detail=add(tile,G.Expander(label=tr('Reglerwerte')))
             bits=[k+' '+str(v) for k,v,on in zip(['Surround','Crystalizer','Bass','Smart Volume','Dialog+'],data['amount'],data['enabled']) if on]
             if data['eq']:bits.append('EQ (dB) · '+' / '.join(map(str,data['bands'])))
-            detail.add(G.Label(label=' · '.join(bits) if data['mode']=='normal' and bits else {'normal':'Effekte aus','direct':'Direct Mode','scout':'Scout Mode'}[data['mode']],wrap=True,max_width_chars=30,xalign=0))
+            detail.add(G.Label(label=' · '.join(bits) if data['mode']=='normal' and bits else {'normal':tr('Effekte aus'),'direct':'Direct Mode','scout':'Scout Mode'}[data['mode']],wrap=True,max_width_chars=30,xalign=0))
         grid.connect('size-allocate',profile_width)
     listing.show_all()
 def profile_width(grid,rect):
@@ -759,7 +845,9 @@ def profile_width(grid,rect):
         grid.child_set_property(tile,'left-attach',i%cols)
         grid.child_set_property(tile,'top-attach',i//cols)
 def delete(i):
-    dialog=G.MessageDialog(transient_for=w,modal=True,message_type=G.MessageType.QUESTION,buttons=G.ButtonsType.OK_CANCEL,text='Profil „'+saved[i]['name']+'“ löschen?')
+    dialog=G.MessageDialog(transient_for=w,modal=True,message_type=G.MessageType.QUESTION,buttons=G.ButtonsType.NONE,text=tr('Profil „{}“ löschen?').format(saved[i]['name']))
+    dialog.add_button(tr('Abbrechen'),G.ResponseType.CANCEL)
+    dialog.add_button('OK',G.ResponseType.OK)
     answer=dialog.run()
     dialog.destroy()
     if answer!=G.ResponseType.OK:return
@@ -771,7 +859,7 @@ def apply():
     api('apply',sound())
     GLib.timeout_add(1000,read_formats)
     applied=sound()
-    notice.set_text('Klang übertragen')
+    notice.set_text(tr('Klang übertragen'))
     persist()
 factory=[]
 for title,values in [('Gaming',[25,45,15,0,10]),('Musik',[0,30,18,0,0]),('Filme',[35,35,20,10,25]),('FPS · Schritte',[15,30,0,0,15])]:
@@ -779,30 +867,32 @@ for title,values in [('Gaming',[25,45,15,0,10]),('Musik',[0,30,18,0,0]),('Filme'
     item.update(enabled=[bool(v) for v in values],amount=values,eq=True,bands=presets[{'Gaming':'FPS · Schritte','Filme':'Film'}.get(title,title)])
     factory.append(dict(name=title,sound=item))
 builtin=[dict(name='Onboard',sound=onboard),dict(name='Neutral',sound=neutral)]+factory
-descriptions={'Onboard':'Crystalizer auf 50','Neutral':'Alle Effekte aus','Gaming':'Räumlicher Spielklang','Musik':'Mehr Bass und klare Höhen','Filme':'Stimmen und Surround','FPS · Schritte':'Schritte deutlicher hören'}
-button(row,'+ Neues Profil',profile_editor)
+descriptions={'Onboard':tr('Crystalizer auf 50'),'Neutral':tr('Alle Effekte aus'),'Gaming':tr('Räumlicher Spielklang'),'Musik':tr('Mehr Bass und klare Höhen'),'Filme':tr('Stimmen und Surround'),'FPS · Schritte':tr('Schritte deutlicher hören')}
+button(row,tr('+ Neues Profil'),profile_editor)
 def update_eq(remove=False):
     name=preset.get_active_text() if remove else eqname.get_text().strip()
     if remove:
-        if name not in custom:raise ValueError('Eigenes EQ-Profil wählen')
-        confirm=G.MessageDialog(transient_for=w,modal=True,buttons=G.ButtonsType.OK_CANCEL,text='„'+name+'“ löschen?')
+        if name not in custom:raise ValueError(tr('Eigenes EQ-Profil wählen'))
+        confirm=G.MessageDialog(transient_for=w,modal=True,buttons=G.ButtonsType.NONE,text=tr('„{}“ löschen?').format(name))
+        confirm.add_button(tr('Abbrechen'),G.ResponseType.CANCEL)
+        confirm.add_button('OK',G.ResponseType.OK)
         answer=confirm.run()
         confirm.destroy()
         if answer!=G.ResponseType.OK:return
         del custom[name]
     else:
-        if not name or name in [*presets,*custom,'Individuell']:raise ValueError('Bitte neuen EQ-Namen eingeben')
+        if not name or name in [*presets,*custom,'Individuell']:raise ValueError(tr('Bitte neuen EQ-Namen eingeben'))
         custom[name]=sound()['bands']
         eqname.set_text('')
     preset.handler_block(choose_id)
     preset.remove_all()
-    for title in ['Individuell',*presets,*custom]:preset.append_text(title)
+    fill_presets()
     preset.set_active(0 if remove else len(presets)+len(custom))
     preset.handler_unblock(choose_id)
     persist()
-button(eq.get_children()[0],'Speichern',update_eq)
-button(eq.get_children()[0],'Löschen',lambda:update_eq(True))
-button(footer,'Erneut senden',queue_apply)
+button(eq.get_children()[0],tr('Speichern'),update_eq)
+button(eq.get_children()[0],tr('Löschen'),lambda:update_eq(True))
+button(footer,tr('Erneut senden'),queue_apply)
 choose_id=preset.connect('changed',choose)
 load(model.get('sound',onboard))
 ready=True
@@ -825,16 +915,16 @@ def pretty(raw):
     match=re.search(r'(?:s|float|u)([0-9]+)\w* (\d+)ch (\d+)Hz',raw)
     if not match:return raw
     bits,count,hz=match.groups()
-    return f'{bits} Bit · {int(hz)/1000:g} kHz · '+('Stereo' if count=='2' else count+' Kanäle')
+    return f'{bits} Bit · {int(hz)/1000:g} kHz · '+('Stereo' if count=='2' else count+tr(' Kanäle'))
 def connection(error,audio):
     if error=='G8 nicht gefunden':
         color,title='#ff5353','Offline'
     elif error or not audio:
-        color,title='#ff902e','Eingeschränkter Zugriff'
+        color,title='#ff902e',tr('Eingeschränkter Zugriff')
     else:
-        color,title='#42d99a','Verbunden'
+        color,title='#42d99a',tr('Verbunden')
     status.set_markup(f'<span foreground="{color}">●</span>  {title}  ·  USB-1')
-    status.set_tooltip_text(error or (None if audio else 'Audioausgang fehlt'))
+    status.set_tooltip_text(tr(error) or (None if audio else tr('Audioausgang fehlt')))
 def poll():
     global sync
     sync=True
@@ -860,7 +950,7 @@ def change(widget):
         if widget==mute:api('volume',{'mute':mute.get_active()})
         elif 'balance' in globals():set_output_levels()
         else:api('volume',{'volume':int(volume.get_value())})
-    except Exception as e:notice.set_text(str(e))
+    except Exception as e:notice.set_text(tr(str(e)))
 volume.connect('value-changed',change)
 mute.connect('toggled',change)
 poll()
@@ -875,7 +965,7 @@ def label_in(parent,text):
     return add(parent,G.Label(label=text,xalign=0,wrap=True,max_width_chars=68))
 def alsa(*args):
     cards=[f.parent.name[4:] for f in Path('/proc/asound').glob('card[0-9]*/usbid') if f.read_text().strip().lower()=='041e:329b']
-    if len(cards)!=1:raise RuntimeError('G8 USB-1 nicht eindeutig verbunden')
+    if len(cards)!=1:raise RuntimeError(tr('G8 USB-1 nicht eindeutig verbunden'))
     result=subprocess.run(['amixer','-c',cards[0],*args],capture_output=True,text=True,timeout=3)
     if result.returncode:raise RuntimeError(result.stderr.strip()[:90])
     return result.stdout
@@ -905,7 +995,7 @@ def write_level(widget,source,direction):
         else:value=','.join(str(int(sl.get_value())) for sl in sliders)
         alsa('sset',source,direction.lower(),value)
         defer_read()
-    except Exception as exc:notice.set_text(str(exc));defer_read()
+    except Exception as exc:notice.set_text(tr(str(exc)));defer_read()
 def section(parent,title,names,direction):
     group=card(parent)
     heading(box(group),title)
@@ -926,11 +1016,11 @@ def section(parent,title,names,direction):
             sl.callback=sl.connect('value-changed',write_level,source,direction)
         channels[source,direction]=(switch,pair)
         switch.connect('notify::active',lambda obj,param,n=source,d=direction:write_level(obj,n,d))
-section(a,'Mithören',['Line In','External Mic','S/PDIF In'],'Playback')
-section(b,'Aufnahme',['Line In','External Mic','S/PDIF In','What U Hear'],'Capture')
-record=page('Aufnahme')
+section(a,tr('Mithören'),['Line In','External Mic','S/PDIF In'],'Playback')
+section(b,tr('Aufnahme'),['Line In','External Mic','S/PDIF In','What U Hear'],'Capture')
+record=page(tr('Aufnahme'))
 capture=card(record)
-heading(box(capture),'Aufnahmequelle der G8')
+heading(box(capture),tr('Aufnahmequelle der G8'))
 inputs=['Line In','External Mic','S/PDIF In','What U Hear']
 choices=[]
 selection=add(capture,G.Grid(column_spacing=8,row_spacing=8))
@@ -941,10 +1031,10 @@ def set_source(widget,name):
     if busy or not widget.get_active():return
     stop_meter()
     try:alsa('sset','PCM Capture Source',name)
-    except Exception as e:notice.set_text(str(e))
+    except Exception as e:notice.set_text(tr(str(e)))
     read_mixer()
 for name in inputs:
-    choice=G.RadioButton.new_with_label_from_widget(choices[0] if choices else None,{'External Mic':'Mikrofon'}.get(name,name))
+    choice=G.RadioButton.new_with_label_from_widget(choices[0] if choices else None,{'External Mic':tr('Mikrofon')}.get(name,name))
     selection.attach(choice,len(choices),0,1,1)
     choice.set_mode(False)
     choice.get_style_context().add_class('source')
@@ -953,12 +1043,12 @@ for name in inputs:
 record_body=box(record)
 record_body.set_homogeneous(True)
 controls={}
-for direction,title in [('Capture','Aufnahme aktiv'),('Playback','Mithören')]:
+for direction,title in [('Capture',tr('Aufnahme aktiv')),('Playback',tr('Mithören'))]:
     group=card(record_body,True)
     line=box(group)
     heading(line,title)
     active=add(line,G.Switch(valign=G.Align.CENTER))
-    linked=add(group,G.CheckButton(label='Kanäle koppeln'))
+    linked=add(group,G.CheckButton(label=tr('Kanäle koppeln')))
     linked.set_active(True)
     sliders=[]
     def mirror(widget,param,d=direction):
@@ -966,7 +1056,7 @@ for direction,title in [('Capture','Aufnahme aktiv'),('Playback','Mithören')]:
             sw,pair=channels[selected_input(),d]
             sw.set_active(widget.get_active())
     active.connect('notify::active',mirror)
-    for i,name in enumerate(['Links','Rechts']):
+    for i,name in enumerate([tr('Links'),tr('Rechts')]):
         line=box(group)
         add(line,G.Label(label=name,width_chars=6,xalign=0))
         slider=scale(line,0,57 if direction=='Capture' else 146)
@@ -1003,9 +1093,9 @@ def update_input():
             s.db.set_text(v.db.get_text())
 meterbox=card(record)
 line=box(meterbox)
-heading(line,'Eingangspegel')
+heading(line,tr('Eingangspegel'))
 warning=add(line,G.Label())
-meter=add(line,G.ToggleButton(label='Live-Pegel'))
+meter=add(line,G.ToggleButton(label=tr('Live-Pegel')))
 bars=[]
 for name in ['L','R']:
     line=box(meterbox)
@@ -1031,7 +1121,7 @@ def sample():
     if reader.poll() is not None:
         watch=0
         stop_meter()
-        warning.set_text('Eingang nicht verfügbar')
+        warning.set_text(tr('Eingang nicht verfügbar'))
         return False
     try:buf=os.read(reader.stdout.fileno(),65536)
     except BlockingIOError:return True
@@ -1039,7 +1129,7 @@ def sample():
     values=array.array('h',buf[:len(buf)//4*4])
     peaks=[max(map(abs,values[i::2]))/32768 for i in (0,1)]
     for bar,v in zip(bars,peaks):bar.set_value(max(0,1+math.log10(max(.001,v))/3))
-    warning.set_text('Übersteuerung' if max(peaks)>=.999 else '')
+    warning.set_text(tr('Übersteuerung') if max(peaks)>=.999 else '')
     return True
 def toggle_meter(widget):
     global reader,watch
@@ -1049,7 +1139,7 @@ def toggle_meter(widget):
         reader=subprocess.Popen(['parec','--raw','--device='+target('sources'),'--format=s16le','--channels=2','--rate=48000','--latency-msec=40'],stdout=subprocess.PIPE)
         os.set_blocking(reader.stdout.fileno(),False)
         watch=GLib.timeout_add(50,sample)
-    except Exception as e:stop_meter();notice.set_text(str(e))
+    except Exception as e:stop_meter();notice.set_text(tr(str(e)))
 meter.connect('toggled',toggle_meter)
 def read_mixer():
     global busy
@@ -1059,7 +1149,7 @@ def read_mixer():
         for (src,direction),(toggle,pair) in channels.items():
             block=raw.split("Simple mixer control '"+src+"',0")[1].split('Simple mixer control')[0]
             vals=re.findall(direction+r' (\d+) \[\d+%\] \[([^\]]+)\] \[(on|off)\]',block)
-            if len(vals)!=2:raise ValueError('Unbekanntes Kanalformat')
+            if len(vals)!=2:raise ValueError(tr('Unbekanntes Kanalformat'))
             toggle.set_active(vals[0][2]=='on')
             for sl,(value,db,state) in zip(pair,vals):
                 sl.set_value(int(value))
@@ -1074,21 +1164,21 @@ def read_mixer():
         record.set_sensitive(False)
         notice.set_text('Mixer · '+str(e))
     finally:busy=False
-button(mixer,'Pegel neu einlesen',read_mixer)
-play=page('Wiedergabe')
+button(mixer,tr('Pegel neu einlesen'),read_mixer)
+play=page(tr('Wiedergabe'))
 output=card(play)
 top=box(output)
 heading(top,'Sound Blaster G8  ·  USB-1')
-default_badge=add(top,G.Label(label='✓  Standardausgabe'))
+default_badge=add(top,G.Label(label=tr('✓  Standardausgabe')))
 def target(kind='sinks'):
     names=[line.split()[1] for line in subprocess.check_output(['pactl','list','short',kind],text=True).splitlines() if 'Sound_Blaster_G8_USB-1' in line and not line.split()[1].endswith('.monitor') and line.startswith(tuple('0123456789'))]
-    if len(names)!=1:raise ValueError('Kein eindeutiger G8-Ausgang')
+    if len(names)!=1:raise ValueError(tr('Kein eindeutiger G8-Ausgang'))
     return names[0]
 def default_output():
     subprocess.run(['pactl','set-default-sink',target()],check=True)
-    notice.set_text('G8 als Standardausgabe gesetzt')
+    notice.set_text(tr('G8 als Standardausgabe gesetzt'))
     update_output()
-default_btn=button(top,'Als Standardausgabe festlegen',default_output)
+default_btn=button(top,tr('Als Standardausgabe festlegen'),default_output)
 
 def test_channel(side):
     import struct,math
@@ -1105,8 +1195,8 @@ def format_card(parent,title):
     active=add(row,G.Label(xalign=1))
     options=box(group)
     return active,options
-out_spec=format_card(play,'Audioqualität')
-in_spec=format_card(record,'Aufnahmequalität')
+out_spec=format_card(play,tr('Audioqualität'))
+in_spec=format_card(record,tr('Aufnahmequalität'))
 def parse_usb(part):
     values=[]
     current=None
@@ -1133,7 +1223,7 @@ def set_usb(direction,item):
         return subprocess.check_output(args,timeout=5,text=True,stderr=subprocess.STDOUT)
     def lookup():
         ids=[obj['id'] for obj in json.loads(execute('pw-dump')) if obj['type']=='PipeWire:Interface:Node' and obj.get('info',{}).get('props',{}).get('node.name')==device]
-        if len(ids)!=1:raise RuntimeError('G8 nicht eindeutig erkannt')
+        if len(ids)!=1:raise RuntimeError(tr('G8 nicht eindeutig erkannt'))
         return str(ids[0])
     node=lookup()
     props=execute('pw-cli','enum-params',node,'Props')
@@ -1141,7 +1231,7 @@ def set_usb(direction,item):
         return re.search(r'String "'+re.escape(name)+r'"\s+(?:String|Int) "?([^"\n]+)',props)[1].strip()
     previous=(field('audio.format'),int(field('audio.rate')),field('audio.allowed-rates'))
     def configure(fmt,rate,allowed):
-        if lookup()!=node:raise RuntimeError('G8 neu verbunden · bitte nochmals auswählen')
+        if lookup()!=node:raise RuntimeError(tr('G8 neu verbunden · bitte nochmals auswählen'))
         params='{ params = [ "audio.format" '+json.dumps(fmt)+' "audio.rate" '+str(rate)+' "audio.allowed-rates" '+json.dumps(allowed)+' ] }'
         execute('pw-cli','set-param',node,'Props',params)
         cmd='suspend-source' if capture else 'suspend-sink'
@@ -1169,7 +1259,7 @@ def choose_usb(btn,direction,item):
             group.set_sensitive(True)
             group.last=None
         read_formats()
-        notice.set_text(error or ('Format angefordert' if item else 'Automatische Formatwahl'))
+        notice.set_text(error or (tr('Format angefordert') if item else tr('Automatische Formatwahl')))
         return False
     def run():
         try:set_usb(direction,item)
@@ -1190,7 +1280,7 @@ def read_formats():
         if getattr(options,'last',None)==signature:continue
         options.last=signature
         for child in options.get_children():child.destroy()
-        active.set_text(('Aktiv' if signature[2] else 'Bereit') if values else 'Keine USB-Formate erkannt')
+        active.set_text((tr('Aktiv') if signature[2] else tr('Bereit')) if values else tr('Keine USB-Formate erkannt'))
         options.set_orientation(G.Orientation.VERTICAL)
         for depth in sorted(set(v[2] for v in values)):
             line=box(options)
@@ -1198,7 +1288,8 @@ def read_formats():
             for rate,ch,bits in values:
                 if bits!=depth:continue
                 item=(rate,ch,bits)
-                title=f'{rate/1000:g}'.replace('.',',')+' kHz'
+                title=f'{rate/1000:g} kHz'
+                if language=='de':title=title.replace('.',',')
                 selected=requests.get(direction)==item
                 btn=add(line,G.Button(label=('✓  ' if current==item else '')+title),True)
                 btn.set_size_request(108,36)
@@ -1207,23 +1298,23 @@ def read_formats():
                 btn.set_sensitive(len(values)>1 and bits in ('24','32'))
                 btn.connect('clicked',choose_usb,direction,item)
         if len(values)>1:
-            auto=add(options,G.Button(label='Automatisch'))
+            auto=add(options,G.Button(label=tr('Automatisch')))
             auto.connect('clicked',choose_usb,direction,None)
-            if requests.get(direction) and not current:active.set_text('Gewählt · wartet auf Stream')
-            elif requests.get(direction) and current!=requests[direction]:active.set_text('Abweichendes Format aktiv')
+            if requests.get(direction) and not current:active.set_text(tr('Gewählt · wartet auf Stream'))
+            elif requests.get(direction) and current!=requests[direction]:active.set_text(tr('Abweichendes Format aktiv'))
         options.show_all()
     return False
 def tick_formats():
     if tabs.get_current_page() in (5,6):read_formats()
     return True
 GLib.timeout_add_seconds(2,tick_formats)
-button(output,'Audioausgang in der Übersicht wählen',lambda:select_page(0))
+button(output,tr('Audioausgang in der Übersicht wählen'),lambda:select_page(0))
 controls_out=box(play)
 controls_out.set_homogeneous(True)
 levels=card(controls_out,True)
 row=box(levels)
-heading(row,'Lautstärke')
-silence=add(row,G.ToggleButton(label='Stumm'))
+heading(row,tr('Lautstärke'))
+silence=add(row,G.ToggleButton(label=tr('Stumm')))
 gain=scale(levels,0,100)
 gain.set_value_pos(G.PositionType.RIGHT)
 gain.connect('value-changed',lambda obj:volume.set_value(obj.get_value()) if not sync else None)
@@ -1232,9 +1323,9 @@ heading(box(levels),'Balance')
 balance=scale(levels,-100,100)
 balance.set_draw_value(False)
 lr=box(levels)
-add(lr,G.Label(label='Links'),True)
-button(lr,'Mitte',lambda:balance.set_value(0))
-add(lr,G.Label(label='Rechts'),True)
+add(lr,G.Label(label=tr('Links')),True)
+button(lr,tr('Mitte'),lambda:balance.set_value(0))
+add(lr,G.Label(label=tr('Rechts')),True)
 def set_output_levels():
     amount=int(volume.get_value())
     offset=int(balance.get_value())
@@ -1245,7 +1336,7 @@ def set_output_levels():
 def on_balance(*args):
     if not sync:
         try:set_output_levels()
-        except Exception as e:notice.set_text(str(e))
+        except Exception as e:notice.set_text(tr(str(e)))
 balance.connect('value-changed',on_balance)
 def update_output():
     global sync
@@ -1268,40 +1359,40 @@ def update_output():
         default_badge.hide()
         controls_out.set_sensitive(False)
         default_btn.set_sensitive(False)
-        if 'Kein eindeutiger G8-Ausgang' not in str(e):notice.set_text(str(e))
+        if tr('Kein eindeutiger G8-Ausgang') not in str(e):notice.set_text(tr(str(e)))
     finally:sync=False
     return True
 testbox=card(controls_out,True)
-heading(box(testbox),'Kanaltest')
+heading(box(testbox),tr('Kanaltest'))
 testrow=box(testbox,expand=True)
 testrow.set_homogeneous(True)
 def play_test(btn,index):
     btn.get_style_context().add_class('suggested-action')
     def run():
         try:test_channel(index)
-        except Exception as exc:notice.set_text(str(exc))
+        except Exception as exc:notice.set_text(tr(str(exc)))
         finally:btn.get_style_context().remove_class('suggested-action')
         return False
     GLib.timeout_add(60,run)
-for index,title in enumerate(['◀   Links','Rechts   ▶']):
+for index,title in enumerate([tr('◀   Links'),tr('Rechts   ▶')]):
     btn=add(testrow,G.Button(label=title),True)
     btn.connect('clicked',play_test,index)
-label_in(testbox,'Kurzer Testton · 440 Hz')
+label_in(testbox,tr('Kurzer Testton · 440 Hz'))
 def set_decoder(value):
     import struct
-    if mode.get_active()==1:raise RuntimeError('Direct Mode zuerst ausschalten')
+    if mode.get_active()==1:raise RuntimeError(tr('Direct Mode zuerst ausschalten'))
     packet=bytes.fromhex('5a 12 07 01 97 02')+struct.pack('<f',value)
     report(packet)
     for code,btn in decoder_buttons.items():
         css=btn.get_style_context()
         if code==value:css.add_class('suggested-action')
         else:css.remove_class('suggested-action')
-    decoder_state.set_text('Zuletzt bestätigt · '+decoder_buttons[value].get_label())
+    decoder_state.set_text(tr('Zuletzt bestätigt · ')+decoder_buttons[value].get_label())
 decoder=card(play)
 decoder_line=box(decoder)
 heading(decoder_line,'Dolby Digital · Decoder')
-decoder_state=add(decoder_line,G.Label(label='Status unbekannt'))
-label_in(decoder,'Dynamik bei Dolby-Digital-Signalen an der G8. Im Direct Mode sind die Effekte umgangen.')
+decoder_state=add(decoder_line,G.Label(label=tr('Status unbekannt')))
+label_in(decoder,tr('Dynamik bei Dolby-Digital-Signalen an der G8. Im Direct Mode sind die Effekte umgangen.'))
 decoder_row=box(decoder)
 decoder_row.set_homogeneous(True)
 decoder_buttons={}
@@ -1350,24 +1441,24 @@ def graph_config(count,hz,device,sink):
         node('ear'+ch,'mixer',{'Gain 1':1.,'Gain 2':1.})
         wire(ch+'1:Out','ear'+ch+':In 1')
         wire('mono:Out','ear'+ch+':In 2')
-    return {'node.description':'G8 Companion · Kopfhörer','filter.graph':dict(nodes=nodes,links=links,inputs=[n+':In' for n in speakers],outputs=['earFL:Out','earFR:Out']),
+    return {'node.description':tr('G8 Companion · Kopfhörer'),'filter.graph':dict(nodes=nodes,links=links,inputs=[n+':In' for n in speakers],outputs=['earFL:Out','earFR:Out']),
         'capture.props':{'node.name':sink,'media.class':'Audio/Sink','audio.position':speakers,'priority.session':1,'node.virtual':True},
         'playback.props':{'node.name':sink+'.out','target.object':device,'node.dont-fallback':True,'node.dont-reconnect':True,'node.passive':True,'audio.position':['FL','FR'],'stream.dont-remix':True}}
 hp=card(play)
-heading(box(hp),'Kopfhörer · PipeWire')
+heading(box(hp),tr('Kopfhörer · PipeWire'))
 hp_line=box(hp)
 hp_type=combo(hp_line,['Stereo','5.1 → Stereo','7.1 → Stereo'])
 hp_type.set_active(0)
-hp_label=add(hp_line,G.Label(label='Trennfrequenz'))
+hp_label=add(hp_line,G.Label(label=tr('Trennfrequenz')))
 hz_slider=scale(hp_line,40,200)
 hz_slider.set_value(80)
 hz_slider.set_draw_value(False)
 hz_text=add(hp_line,G.Label(label='80 Hz',width_chars=7))
 hz_slider.connect('value-changed',lambda sl:hz_text.set_text(str(int(sl.get_value()))+' Hz'))
-label_in(hp,'Unterhalb der Trennfrequenz werden die Bässe beider Kanäle zusammengeführt. Wähle „G8 Companion · Kopfhörer“ im Player. Der virtuelle Ausgang bleibt bis zum Beenden der App verfügbar.')
+label_in(hp,tr('Unterhalb der Trennfrequenz werden die Bässe beider Kanäle zusammengeführt. Wähle „G8 Companion · Kopfhörer“ im Player. Der virtuelle Ausgang bleibt bis zum Beenden der App verfügbar.'))
 hp_action=box(hp)
 hp_action.set_orientation(G.Orientation.HORIZONTAL)
-hp_state=add(hp_action,G.Label(label='Aus',xalign=0),True)
+hp_state=add(hp_action,G.Label(label=tr('Aus'),xalign=0),True)
 filter_proc=None
 def stop_hp():
     global filter_proc
@@ -1376,7 +1467,7 @@ def stop_hp():
         try:filter_proc.wait(timeout=2)
         except subprocess.TimeoutExpired:filter_proc.kill();filter_proc.wait()
         filter_proc=None
-    hp_state.set_text('Aus')
+    hp_state.set_text(tr('Aus'))
 def start_hp():
     global filter_proc
     device=target()
@@ -1400,15 +1491,15 @@ def start_hp():
             return False
         if filter_proc.poll() is not None or time.monotonic()>deadline:
             stop_hp()
-            hp_state.set_text('Filterstart fehlgeschlagen')
+            hp_state.set_text(tr('Filterstart fehlgeschlagen'))
             return False
         return True
     started=filter_proc
     deadline=time.monotonic()+3
-    hp_state.set_text('Starte …')
+    hp_state.set_text(tr('Starte …'))
     GLib.timeout_add(200,check)
-button(hp_action,'Filter aktivieren',start_hp)
-button(hp_action,'Ausschalten',stop_hp)
+button(hp_action,tr('Filter aktivieren'),start_hp)
+button(hp_action,tr('Ausschalten'),stop_hp)
 
 play.reorder_child(hp,2)
 play.reorder_child(decoder,3)
@@ -1428,7 +1519,7 @@ def select_page(n):
     if n==6:update_output()
     if n!=5:stop_meter()
     if n in (5,6):read_formats()
-for i,title in [(0,'Übersicht'),(1,'Equalizer'),(2,'Profile'),(4,'Mixer'),(6,'Wiedergabe'),(5,'Aufnahme'),(3,'Einstellungen')]:
+for i,title in [(0,tr('Übersicht')),(1,'Equalizer'),(2,tr('Profile')),(4,'Mixer'),(6,tr('Wiedergabe')),(5,tr('Aufnahme')),(3,tr('Einstellungen'))]:
     link=add(nav,G.Button(label=title))
     link.get_child().set_xalign(0)
     link.connect('clicked',lambda btn,n=i:select_page(n))
@@ -1450,7 +1541,7 @@ def adapt(widget,rect):
             selection.child_set_property(child,'top-attach',i//cols)
 tabs.connect('size-allocate',adapt)
 w.show_all()
-select_page(0)
+select_page(3 if '--settings' in sys.argv else 0)
 read_route()
 GLib.timeout_add(1250,read_route)
 read_mixer()
@@ -1470,3 +1561,6 @@ finally:
     finally:
         proc.terminate()
         proc.wait()
+
+if restart_requested:
+    os.execv(sys.executable,[sys.executable,str(root/'start.py'),'--settings'])

@@ -1,6 +1,6 @@
 [package]
 name = "g8-companion"
-version = "1.0.1"
+version = "1.0.3"
 edition = "2021"
 
 [dependencies]
