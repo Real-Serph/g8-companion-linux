@@ -21,7 +21,7 @@ G8 Companion is a native Linux desktop app for the Creative Sound Blaster G8. Co
 
 **Switch to English:** Open **Einstellungen → App-Sprache**, choose **English** and click **Restart app**.
 
-## Funktionen in 1.0.3
+## Funktionen
 
 - **Klang anpassen.** Surround, Crystalizer, Bass, Smart Volume und Dialog+ einzeln regeln. Im 10-Band-Equalizer eine Vorlage wählen oder eine eigene EQ-Kurve speichern. Klangänderungen werden automatisch übertragen. Die geglättete Kurve markiert jedes Band und zeigt Anhebungen und Absenkungen relativ zu 0 dB.
 - **Modus und Ausgang wechseln.** Direct Mode oder Scout Mode aktivieren und zwischen Kopfhörer und Lautsprecher (Line-Out) umschalten. Beim Wechsel des Direct Mode an der G8 folgt die Anzeige in der App.
