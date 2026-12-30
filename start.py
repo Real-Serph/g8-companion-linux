@@ -656,6 +656,9 @@ for f in Path('/sys/bus/usb/devices').glob('*/idProduct'):
         add(hardware,G.Label(xalign=0,label=tr('USB-Geräterevision   ·   ')+(f.parent/'bcdDevice').read_text().strip()))
 thanks=card(settings)
 heading(box(thanks),tr('Danksagung und Quellen'))
+homepage=add(box(thanks),G.LinkButton.new_with_label(
+    'https://github.com/Real-Serph/g8-companion-linux',
+    'Project website' if language=='en' else 'Projektwebseite'))
 for line in (root/('CREDITS.md' if language=='en' else 'DANK.md')).read_text().splitlines():
     if line.startswith('- ['):
         title,url=line[3:].split('](',1)

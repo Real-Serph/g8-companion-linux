@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>de.g8.Companion</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>G8 Companion</name>
+  <summary>Control the Creative Sound Blaster G8 on Linux</summary>
+  <summary xml:lang="de">Die Creative Sound Blaster G8 unter Linux steuern</summary>
+  <launchable type="desktop-id">g8-companion.desktop</launchable>
+  <url type="homepage">https://github.com/Real-Serph/g8-companion-linux</url>
+</component>

@@ -5,4 +5,4 @@ Exec=g8-companion
 Icon=g8-companion
 Categories=AudioVideo;Audio;Mixer;
 Terminal=false
-X-AppImage-Version=1.0.3
+X-AppImage-Version=1.0.4
