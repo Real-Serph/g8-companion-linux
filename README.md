@@ -39,3 +39,7 @@ Der Rust-Prozess stellt eine lokale Schnittstelle für die GTK-App bereit. Das P
 ## Projekt und Quellen
 
 G8 Companion ist ein unabhängiges Linux-Projekt. Creative und Sound Blaster sind Marken ihrer jeweiligen Inhaber. Das Banner und das Symbol wurden für diese Ausgabe neu gezeichnet. Der Rust-Dienst wird lokal aus dem Quellcode gebaut. [Danksagung](DANK.md) · [Lizenzhinweise](Notices.txt)
+
+## Lizenz
+
+Der eigene Projektcode steht unter der [MIT-Lizenz](LICENSE). Für mitgelieferte Drittsoftware gelten die jeweiligen [Lizenzhinweise](Notices.txt).
