@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=G8 Companion
+Exec=g8-companion
+Icon=g8-companion
+Categories=AudioVideo;Audio;Mixer;
+Terminal=false

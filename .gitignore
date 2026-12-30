@@ -1,0 +1,5 @@
+/target/
+/backend
+__pycache__/
+*.AppImage
+*.pyc

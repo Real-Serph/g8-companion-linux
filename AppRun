@@ -1,0 +1,11 @@
+#!/bin/sh
+set -e
+dir=$(dirname "$0")
+if command -v distrobox-host-exec >/dev/null && [ -d /run/host ]; then
+    tmp=$(mktemp -d "$HOME/.cache/g8-window.XXXXXXXX")
+    trap 'rm -rf "$tmp"' EXIT
+    cp "$dir/DANK.md" "$dir/backend" "$dir/start.py" "$dir/g8-companion.svg" "$tmp/"
+    distrobox-host-exec python3 "$tmp/start.py"
+else
+    exec python3 "$dir/start.py"
+fi
