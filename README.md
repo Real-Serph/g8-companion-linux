@@ -31,11 +31,6 @@ cp target/release/g8-companion backend
 
 Der Rust-Prozess stellt eine lokale Schnittstelle für die GTK-App bereit. Das Programm benötigt Schreibzugriff auf die HID-Schnittstelle der G8. Die beiliegende udev-Regel ist für Systeme mit logind gedacht. Vor Installation die Gerätekennung prüfen.
 
-## Neu in Version 1.0.0
-
-- Bei „System“ folgt die App dem KDE-Farbschema auch während des Betriebs.
-- Volume Sync und Logo-LED zeigen den letzten von der G8 bestätigten Wert für die laufende USB-Verbindung. Nach einem Neuanschluss steht dort bis zur ersten Bestätigung „Nicht ausgelesen“.
-
 ## Projekt und Quellen
 
 G8 Companion ist ein unabhängiges Linux-Projekt. Creative und Sound Blaster sind Marken ihrer jeweiligen Inhaber. Das Banner und das Symbol wurden für diese Ausgabe neu gezeichnet. Der Rust-Dienst wird lokal aus dem Quellcode gebaut. [Danksagung](DANK.md) · [Lizenzhinweise](Notices.txt)
