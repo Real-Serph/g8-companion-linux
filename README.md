@@ -28,7 +28,7 @@ G8 Companion is a native Linux desktop app for the Creative Sound Blaster G8. Co
 - **Aufnehmen und mithören.** Line In, externes Mikrofon, S/PDIF In oder What U Hear als Aufnahmequelle wählen. Aufnahme- und Mithörpegel je nach Eingang getrennt regeln, linke und rechte Regler koppeln und Übersteuerung am Live-Pegel erkennen.
 - **Decoder und Kopfhörer konfigurieren.** Am Dolby-Digital-Decoder der G8 zwischen Normal, Full und Night wählen. Der optionale virtuelle PipeWire-Kopfhörerausgang unterstützt Stereo sowie den Downmix von 5.1 oder 7.1 auf Stereo. Die Trennfrequenz für den Bass ist von 40 bis 200 Hz einstellbar.
 - **Gerät verwalten.** USB-Verbindungsstatus, Seriennummer und Geräterevision ansehen. Volume Sync und Logo-LED schalten oder die G8 nach Bestätigung auf Werkseinstellungen zurücksetzen.
-- **Oberfläche anpassen.** Unter **Einstellungen → App-Sprache** Deutsch oder Englisch wählen und die App neu starten. Helles, dunkles oder KDE-Systemdesign wählen, die kompakte Ansicht aktivieren und das aktuelle Audioformat einblenden. Im Banner von 1.0.2 steht das Logo neben dem Gerätenamen.# 
+- **Oberfläche anpassen.** Unter **Einstellungen → App-Sprache** Deutsch oder Englisch wählen und die App neu starten. Helles, dunkles oder KDE-Systemdesign wählen, die kompakte Ansicht aktivieren und das aktuelle Audioformat einblenden.
 
 ## Voraussetzungen
 
