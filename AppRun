@@ -1,7 +1,7 @@
 #!/bin/sh
 set -e
 dir=$(dirname "$0")
-if command -v distrobox-host-exec >/dev/null && [ -d /run/host ]; then
+if command -v distrobox-host-exec >/dev/null && [ -d /run/host ] && { [ -f /run/.containerenv ] || [ -f /.dockerenv ] || [ -n "${container:-}" ]; }; then
     tmp=$(mktemp -d "$HOME/.cache/g8-window.XXXXXXXX")
     trap 'rm -rf "$tmp"' EXIT
     cp "$dir/DANK.md" "$dir/backend" "$dir/start.py" "$dir/g8-companion.svg" "$tmp/"
