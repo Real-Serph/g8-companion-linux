@@ -1,6 +1,6 @@
 # G8 Companion App
 
-Mit G8 Companion steuere ich meine Sound Blaster G8 unter Linux. Mein Ziel ist es, möglichst viele Funktionen der G8 auch unter Linux nutzbar zu machen. Bei der Entwicklung hat mich OpenAI Codex unterstützt.
+Mit G8 Companion steuerest du deine Sound Blaster G8 unter Linux. Mein Ziel ist es, möglichst viele Funktionen der G8 auch unter Linux nutzbar zu machen. Bei der Entwicklung hat mich OpenAI Codex unterstützt.
 
 ![G8 Companion unter Linux](Vorschau.png)
 
