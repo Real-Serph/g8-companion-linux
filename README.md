@@ -4,9 +4,14 @@ Mit G8 Companion steuerst du deine Sound Blaster G8 unter Linux. Mein Ziel ist e
 
 G8 Companion is a native Linux desktop app for the Creative Sound Blaster G8. Connect the G8 to USB-1 to control playback, recording and device settings in English or German.
 
-[Download the Linux AppImage](https://github.com/Real-Serph/g8-companion-linux/releases/latest)
-
 <img width="1132" height="781" alt="Vorschau" src="https://github.com/user-attachments/assets/f616138e-d8f4-4732-b630-e7a709b24ff8" />
+
+## Download für Linux · Linux downloads
+
+- **[AppImage herunterladen](https://github.com/Real-Serph/g8-companion-linux/releases/latest)** – die aktuelle Version für Linux x86_64.
+- **[Flatpak-Testversion ausprobieren](https://github.com/Real-Serph/g8-companion-linux/releases/tag/1.0.4)** – auf Bazzite mit KDE und einer Sound Blaster G8 getestet. Die Installationsbefehle stehen im Release.
+
+English: Choose the AppImage for the latest release, or try the Flatpak test build. Both support English and German.
 
 ## What you can do
 
