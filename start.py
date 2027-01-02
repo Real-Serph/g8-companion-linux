@@ -1,11 +1,12 @@
 import os
 import sys
-sys.argv[0]="de.g8.Companion"
+app_id=os.environ.get('FLATPAK_ID','de.g8.Companion')
+sys.argv[0]=app_id
 import gi, json, subprocess, urllib.request, copy
 from pathlib import Path
 gi.require_version('Gtk','3.0')
 from gi.repository import Gtk as G, GLib
-GLib.set_prgname('de.g8.Companion')
+GLib.set_prgname(app_id)
 GLib.set_application_name('G8 Companion')
 root=Path(__file__).resolve().parent
 proc=subprocess.Popen([root/'backend','--no-open'],stdout=subprocess.PIPE,text=True)
@@ -30,7 +31,7 @@ onboard=copy.deepcopy(neutral)
 onboard['enabled'][1]=True
 presets={'Neutral':[0]*10,'Bass':[4,4,3,1,0,0,0,0,0,0],'Sprache':[-4,-3,-2,-1,0,2,3,2,0,-1],'Film':[3,3,1,0,-1,1,2,1,0,0],'FPS · Schritte':[-4,-3,-2,-1,1,2,3,2,-1,-2],'Musik':[2,2,1,0,0,1,1,0,1,1],'Sanfte Höhen':[1,1,0,0,0,0,-1,-2,-4,-3]}
 from gi.repository import Gio
-application=G.Application(application_id='de.g8.Companion',flags=Gio.ApplicationFlags.NON_UNIQUE)
+application=G.Application(application_id=app_id,flags=Gio.ApplicationFlags.NON_UNIQUE)
 application.register(None)
 w=G.ApplicationWindow(application=application,title='G8 Companion')
 w.set_show_menubar(False)
@@ -98,7 +99,7 @@ def scale(parent,lo,hi,vertical=False):
     return s
 from gi.repository import Gdk
 G.Window.set_default_icon_from_file(str(root/'g8-companion.svg'))
-w.set_wmclass('de.g8.Companion','de.g8.Companion')
+w.set_wmclass(app_id,app_id)
 style=G.CssProvider()
 style.load_from_data(b"""
 dialog, messagedialog, dialog.background, dialog box, dialog .dialog-vbox, dialog .dialog-action-area, dialog headerbar, dialog headerbar:backdrop, dialog headerbar box {background:#191b21;color:#f6f7fb;box-shadow:none;}
@@ -272,6 +273,18 @@ def shortcut(name,desc):
 quick_eq=shortcut('Equalizer',tr('10 Frequenzbänder'))
 direct=shortcut('Direct Mode',tr('Signal ohne Effekte'))
 scout=shortcut('Scout Mode',tr('Schritte hervorheben'))
+last_command=None
+
+def device_action(name, operation, result='Bestätigt'):
+    global last_command
+    try:
+        value=operation()
+    except Exception:
+        last_command=(name,'Fehlgeschlagen')
+        raise
+    last_command=(name,result)
+    return value
+
 def output_report(choice=None):
     if choice not in (None,2,4):raise ValueError(tr('Ausgang ungültig'))
     payload=bytes([90,44,1,1]) if choice is None else bytes([90,44,5,0,choice])
@@ -292,11 +305,13 @@ def display_route(value):
         btn.handler_unblock(btn.route_id)
     led.set_text({2:tr('○  LED aus'),4:tr('●  LED leuchtet weiß')}.get(value,tr('Status unbekannt')))
 def select_route(btn,code):
+    global last_command
     if not btn.get_active():
         display_route(code)
         return
     try:
-        actual=output_report(code)
+        actual=device_action('Audioausgang',lambda:output_report(code))
+        if actual!=code:last_command=('Audioausgang','Keine Bestätigung der G8')
         display_route(actual)
         if actual!=code:notice.set_text(tr('Ausgang nicht bestätigt'))
     except Exception as exc:
@@ -596,7 +611,7 @@ def device_option(title,desc,code):
     def write(btn,enabled):
         try:
             path=session_path()
-            report(bytes([90,57,3,0,code,int(enabled)]))
+            device_action(title,lambda:report(bytes([90,57,3,0,code,int(enabled)])))
             if session_path()!=path:raise RuntimeError(tr('G8 neu verbunden'))
             show_confirmed(code,enabled)
             remember_state(path,code,enabled)
@@ -630,7 +645,7 @@ def factory_reset(*args):
         pending=0
     try:
         old_session=session_path()
-        report(bytes.fromhex('5a9b0103'))
+        device_action('Werkseinstellungen',lambda:report(bytes.fromhex('5a9b0103')),'Gesendet')
         applied=None
         old_session.unlink(missing_ok=True)
         clear_states()
@@ -654,6 +669,68 @@ for f in Path('/sys/bus/usb/devices').glob('*/idProduct'):
     if f.read_text().strip()=='329b' and (f.parent/'idVendor').read_text().strip()=='041e':
         if (f.parent/'serial').exists():add(hardware,G.Label(xalign=0,label=tr('Seriennummer   ·   ')+(f.parent/'serial').read_text().strip()))
         add(hardware,G.Label(xalign=0,label=tr('USB-Geräterevision   ·   ')+(f.parent/'bcdDevice').read_text().strip()))
+def show_diagnostics(*_):
+    from diagnostics import make_report
+    from threading import Thread
+    dialog=G.Dialog(title=tr('Diagnosebericht'), transient_for=w, modal=True, use_header_bar=True)
+    dialog.set_default_size(620,480)
+    dialog.add_button(tr('Schließen'),G.ResponseType.CLOSE)
+    body=dialog.get_content_area()
+    body.set_border_width(12)
+    scroll=G.ScrolledWindow()
+    body.pack_start(scroll,True,True,0)
+    view=G.TextView(editable=False,cursor_visible=False,monospace=True,wrap_mode=G.WrapMode.WORD_CHAR)
+    scroll.add(view)
+    buf=view.get_buffer()
+    buf.set_text(tr('Diagnose wird gelesen …'))
+    actions=box(body)
+    copy_btn=add(actions,G.Button(label=tr('Kopieren')))
+    save_btn=add(actions,G.Button(label=tr('Als Textdatei speichern')))
+    copy_btn.set_sensitive(False)
+    save_btn.set_sensitive(False)
+    snapshot=last_command
+    def save(_,text):
+        chooser=G.FileChooserNative.new(tr('Als Textdatei speichern'),dialog,G.FileChooserAction.SAVE,tr('Speichern'),tr('Abbrechen'))
+        chooser.set_current_name('G8-Companion-Diagnose.txt')
+        chooser.set_do_overwrite_confirmation(True)
+        try:
+            if chooser.run()==G.ResponseType.ACCEPT:
+                chooser.get_file().replace_contents(text.encode('utf-8'),None,False,Gio.FileCreateFlags.NONE,None)
+        except GLib.Error:
+            error=G.MessageDialog(transient_for=dialog,modal=True,buttons=G.ButtonsType.CLOSE,text=tr('Speichern fehlgeschlagen'))
+            error.run()
+            error.destroy()
+        finally:chooser.destroy()
+    def display(text,ok):
+        if not dialog.get_visible():return False
+        buf.set_text(text)
+        if ok:
+            copy_btn.connect('clicked',lambda *_:G.Clipboard.get(Gdk.SELECTION_CLIPBOARD).set_text(text,-1))
+            save_btn.connect('clicked',save,text)
+            copy_btn.set_sensitive(True)
+            save_btn.set_sensitive(True)
+        return False
+    def collect():
+        try:
+            try:data=api('diagnostics')
+            except (OSError,ValueError,RuntimeError):data={}
+            try:values=json.loads(session_path().read_text())
+            except (OSError,ValueError,RuntimeError):values={}
+            confirmed={}
+            for code,name in [('28','Volume Sync'),('14','Sound Blaster Logo LED')]:
+                value=values.get(code) if isinstance(values,dict) else None
+                confirmed[name]=(tr('Ein') if value else tr('Aus'))+tr(' · zuletzt bestätigt') if type(value) is bool else tr('Nicht ausgelesen')
+            text=make_report(tr,data.get('version','1.0.5'),data.get('audio'),device_node,alsa,target,inputs,confirmed,snapshot)
+            GLib.idle_add(display,text,True)
+        except Exception:
+            GLib.idle_add(display,tr('Diagnose konnte nicht gelesen werden'),False)
+    dialog.show_all()
+    Thread(target=collect,daemon=True).start()
+    dialog.run()
+    dialog.destroy()
+
+add(box(hardware),G.Button(label=tr('Diagnosebericht anzeigen'))).connect('clicked',show_diagnostics)
+
 thanks=card(settings)
 heading(box(thanks),tr('Danksagung und Quellen'))
 homepage=add(box(thanks),G.LinkButton.new_with_label(
@@ -859,7 +936,7 @@ def delete(i):
     persist()
 def apply():
     global applied
-    api('apply',sound())
+    device_action('Klang übertragen',lambda:api('apply',sound()))
     GLib.timeout_add(1000,read_formats)
     applied=sound()
     notice.set_text(tr('Klang übertragen'))
@@ -1385,7 +1462,7 @@ def set_decoder(value):
     import struct
     if mode.get_active()==1:raise RuntimeError(tr('Direct Mode zuerst ausschalten'))
     packet=bytes.fromhex('5a 12 07 01 97 02')+struct.pack('<f',value)
-    report(packet)
+    device_action('Decoder',lambda:report(packet))
     for code,btn in decoder_buttons.items():
         css=btn.get_style_context()
         if code==value:css.add_class('suggested-action')

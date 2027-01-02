@@ -8,4 +8,5 @@
   <summary xml:lang="de">Die Creative Sound Blaster G8 unter Linux steuern</summary>
   <launchable type="desktop-id">g8-companion.desktop</launchable>
   <url type="homepage">https://github.com/Real-Serph/g8-companion-linux</url>
+  <releases><release version="1.0.5" date="2027-01-02"/></releases>
 </component>

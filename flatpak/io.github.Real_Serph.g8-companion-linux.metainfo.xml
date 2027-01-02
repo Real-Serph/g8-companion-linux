@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.Real_Serph.g8-companion-linux</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <name>G8 Companion</name>
+  <summary>Control the Creative Sound Blaster G8 on Linux</summary>
+  <summary xml:lang="de">Die Creative Sound Blaster G8 unter Linux steuern</summary>
+  <description>
+    <p>Adjust the equalizer and Acoustic Engine, save personal sound profiles, and switch between headphones and speakers on a Sound Blaster G8 connected via USB-1.</p>
+    <p xml:lang="de">Equalizer und Acoustic Engine einstellen, eigene Klangprofile speichern und zwischen Kopfhörern und Lautsprechern wechseln. Die Sound Blaster G8 wird über USB-1 angeschlossen.</p>
+  </description>
+  <launchable type="desktop-id">io.github.Real_Serph.g8-companion-linux.desktop</launchable>
+  <url type="homepage">https://github.com/Real-Serph/g8-companion-linux</url>
+  <url type="bugtracker">https://github.com/Real-Serph/g8-companion-linux/issues</url>
+  <developer id="io.github.Real_Serph"><name>Real-Serph</name></developer>
+  <screenshots>
+    <screenshot type="default">
+      <caption>G8 overview with Acoustic Engine and output controls</caption>
+      <caption xml:lang="de">Geräteübersicht mit Acoustic Engine und Ausgangswahl</caption>
+      <image type="source">https://raw.githubusercontent.com/Real-Serph/g8-companion-linux/8090d21bdc474e1c724e3d36108f5c66970f96b7/Vorschau.png</image>
+    </screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases><release version="1.0.5" date="2027-01-02"/><release version="1.0.4" date="2026-12-30"/></releases>
+</component>

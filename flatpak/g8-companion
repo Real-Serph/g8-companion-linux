@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+runtime_lib="/usr/lib/$(uname -m)-linux-gnu"
+export PIPEWIRE_MODULE_DIR="/app/lib/pipewire-0.3:$runtime_lib/pipewire-0.3"
+export SPA_PLUGIN_DIR="/app/lib/spa-0.2:$runtime_lib/spa-0.2"
+exec python3 /app/lib/g8-companion/start.py "$@"

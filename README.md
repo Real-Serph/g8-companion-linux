@@ -9,7 +9,7 @@ G8 Companion is a native Linux desktop app for the Creative Sound Blaster G8. Co
 ## Download für Linux · Linux downloads
 
 - **[AppImage herunterladen](https://github.com/Real-Serph/g8-companion-linux/releases/latest)** – die aktuelle Version für Linux x86_64.
-- **[Flatpak-Testversion ausprobieren](https://github.com/Real-Serph/g8-companion-linux/releases/tag/1.0.4)** – auf Bazzite mit KDE und einer Sound Blaster G8 getestet. Die Installationsbefehle stehen im Release.
+- **[Flatpak-Testversion ausprobieren](https://github.com/Real-Serph/g8-companion-linux/releases/latest)** – das x86_64-Testpaket und die [Installationsanleitung](flatpak/README.md).
 
 English: Choose the AppImage for the latest release, or try the Flatpak test build. Both support English and German.
 
@@ -21,6 +21,7 @@ English: Choose the AppImage for the latest release, or try the Flatpak test bui
 - **Set up playback.** Make the G8 your default output, adjust volume and stereo balance, mute playback and test the left and right channels. Choose among the USB formats reported for the current mode, or use automatic selection.
 - **Mix and monitor inputs.** Choose Line In, External Mic, S/PDIF In or What U Hear for recording. Adjust recording and monitoring levels separately where supported, link the left and right controls, and check the live input meters for clipping.
 - **Configure headphones and Dolby Digital.** Select Normal, Full or Night dynamic range on the G8’s Dolby Digital decoder. The optional PipeWire headphone output supports stereo and 5.1/7.1-to-stereo downmix with an adjustable 40–200 Hz bass crossover.
+- **Export diagnostics.** In Settings → Device details, preview the report, copy it or save it as a text file. Serial numbers and personal file paths are omitted.
 - **Manage the device.** Check USB connection status, serial number and device revision. Set Volume Sync and the Sound Blaster logo LED, or restore factory settings after confirmation.
 - **Personalize the interface.** Choose German or English, light or dark appearance, or follow the KDE system theme. Enable compact view and show the current audio format.
 
@@ -34,6 +35,7 @@ English: Choose the AppImage for the latest release, or try the Flatpak test bui
 - **Wiedergabe einstellen.** Die G8 als Standardausgabe wählen, Lautstärke und Balance regeln, stummschalten und beide Stereokanäle einzeln testen. Für Wiedergabe und Aufnahme stehen die USB-Formate des aktuellen Modus sowie eine automatische Auswahl bereit.
 - **Aufnehmen und mithören.** Line In, externes Mikrofon, S/PDIF In oder What U Hear als Aufnahmequelle wählen. Aufnahme- und Mithörpegel je nach Eingang getrennt regeln, linke und rechte Regler koppeln und Übersteuerung am Live-Pegel erkennen.
 - **Decoder und Kopfhörer konfigurieren.** Am Dolby-Digital-Decoder der G8 zwischen Normal, Full und Night wählen. Der optionale virtuelle PipeWire-Kopfhörerausgang unterstützt Stereo sowie den Downmix von 5.1 oder 7.1 auf Stereo. Die Trennfrequenz für den Bass ist von 40 bis 200 Hz einstellbar.
+- **Diagnose exportieren.** Unter Einstellungen → Gerätedaten den Bericht ansehen, kopieren oder als Textdatei speichern. Seriennummer und persönliche Dateipfade werden ausgelassen.
 - **Gerät verwalten.** USB-Verbindungsstatus, Seriennummer und Geräterevision ansehen. Volume Sync und Logo-LED schalten oder die G8 nach Bestätigung auf Werkseinstellungen zurücksetzen.
 - **Oberfläche anpassen.** Unter **Einstellungen → App-Sprache** Deutsch oder Englisch wählen und die App neu starten. Helles, dunkles oder KDE-Systemdesign wählen, die kompakte Ansicht aktivieren und das aktuelle Audioformat einblenden.
 
@@ -60,8 +62,8 @@ Der Rust-Prozess stellt eine lokale Schnittstelle für die GTK-App bereit. Das P
 
 ## Projekt und Quellen
 
-G8 Companion ist ein unabhängiges Linux-Projekt. Creative und Sound Blaster sind Marken ihrer jeweiligen Inhaber. Das Banner und das Symbol wurden für diese Ausgabe neu gezeichnet. Der Rust-Dienst wird lokal aus dem Quellcode gebaut. [Danksagung](DANK.md) · [Lizenzhinweise](Notices.txt)
+G8 Companion ist ein unabhängiges Linux-Projekt. Creative und Sound Blaster sind Marken ihrer jeweiligen Inhaber. Das Banner und das Symbol wurden für diese Ausgabe neu gezeichnet. Der Rust-Dienst wird lokal aus dem Quellcode gebaut. [Danksagung](DANK.md) · [Drittlizenzen](THIRD_PARTY_LICENSES.md)
 
 ## Lizenz
 
-Der eigene Projektcode steht unter der [MIT-Lizenz](LICENSE). Für mitgelieferte Drittsoftware gelten die jeweiligen [Lizenzhinweise](Notices.txt).
+Der eigene Projektcode steht unter der [MIT-Lizenz](LICENSE). Für mitgelieferte Drittsoftware gelten die jeweiligen [Drittlizenzen](THIRD_PARTY_LICENSES.md).

@@ -250,6 +250,9 @@ fn api(path: &str, v: Value) -> R<Value> {
             let err = device().err();
             Ok(json!({"error":err,"audio":if err.is_none(){audio(None).ok()}else{None}}))
         }
+        "/diagnostics" => {
+            Ok(json!({"version": env!("CARGO_PKG_VERSION"), "audio": audio(None).ok()}))
+        }
         "/apply" => apply(&v),
         "/volume" => audio(Some(&v)),
         "/load" => Ok(config()

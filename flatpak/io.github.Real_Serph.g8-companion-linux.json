@@ -1,0 +1,147 @@
+{
+  "app-id": "io.github.Real_Serph.g8-companion-linux",
+  "runtime": "org.gnome.Platform",
+  "runtime-version": "51",
+  "sdk": "org.gnome.Sdk",
+  "sdk-extensions": [
+    "org.freedesktop.Sdk.Extension.rust-stable"
+  ],
+  "command": "g8-companion",
+  "finish-args": [
+    "--share=ipc",
+    "--socket=wayland",
+    "--socket=fallback-x11",
+    "--socket=pulseaudio",
+    "--filesystem=xdg-run/pipewire-0",
+    "--device=all"
+  ],
+  "build-options": {
+    "append-path": "/usr/lib/sdk/rust-stable/bin"
+  },
+  "modules": [
+    {
+      "name": "amixer",
+      "buildsystem": "simple",
+      "sources": [
+        {
+          "type": "archive",
+          "url": "https://www.alsa-project.org/files/pub/utils/alsa-utils-1.2.14.tar.bz2",
+          "sha256": "0794c74d33fed943e7c50609c13089e409312b6c403d6ae8984fc429c0960741"
+        }
+      ],
+      "build-commands": [
+        "./configure --prefix=/app --disable-alsamixer --disable-xmlto --disable-bat --disable-alsaconf",
+        "make -C amixer -j$FLATPAK_BUILDER_N_JOBS",
+        "install -Dm755 amixer/amixer /app/bin/amixer",
+        "install -Dm644 COPYING /app/share/licenses/amixer/COPYING"
+      ]
+    },
+    {
+      "name": "pipewire-filter-chain",
+      "buildsystem": "simple",
+      "sources": [
+        {
+          "type": "archive",
+          "url": "https://codeload.github.com/PipeWire/pipewire/tar.gz/refs/tags/1.6.11",
+          "dest-filename": "pipewire-1.6.11.tar.gz",
+          "sha256": "f3f70c4af173cc93d05070a9d412efe3ef5889bdf4ac32298e2c0d9ae1350559"
+        }
+      ],
+      "build-commands": [
+        "meson setup build --prefix=/app --libdir=lib --buildtype=release --wrap-mode=nodownload -Dauto_features=disabled -Dsession-managers=[] -Dtests=disabled -Dexamples=disabled",
+        "ninja -C build -j$FLATPAK_BUILDER_N_JOBS src/daemon/pipewire src/modules/libpipewire-module-filter-chain.so spa/plugins/filter-graph/libspa-filter-graph.so spa/plugins/filter-graph/libspa-filter-graph-plugin-builtin.so",
+        "install -Dm755 build/src/daemon/pipewire /app/bin/pipewire",
+        "install -Dm755 build/src/modules/libpipewire-module-filter-chain.so /app/lib/pipewire-0.3/libpipewire-module-filter-chain.so",
+        "install -Dm755 build/spa/plugins/filter-graph/libspa-filter-graph.so /app/lib/spa-0.2/filter-graph/libspa-filter-graph.so",
+        "install -Dm755 build/spa/plugins/filter-graph/libspa-filter-graph-plugin-builtin.so /app/lib/spa-0.2/filter-graph/libspa-filter-graph-plugin-builtin.so",
+        "install -Dm644 LICENSE /app/share/licenses/pipewire/LICENSE",
+        "install -Dm644 COPYING /app/share/licenses/pipewire/COPYING"
+      ]
+    },
+    {
+      "name": "g8-companion",
+      "buildsystem": "simple",
+      "sources": [
+        {
+          "type": "file",
+          "path": "../Cargo.toml"
+        },
+        {
+          "type": "file",
+          "path": "../Cargo.lock"
+        },
+        {
+          "type": "file",
+          "path": "../src/main.rs",
+          "dest": "src"
+        },
+        {
+          "type": "file",
+          "path": "../start.py"
+        },
+        {
+          "type": "file",
+          "path": "../DANK.md"
+        },
+        {
+          "type": "file",
+          "path": "../CREDITS.md"
+        },
+        {
+          "type": "file",
+          "path": "../en.json"
+        },
+        {
+          "type": "file",
+          "path": "../g8-companion.svg"
+        },
+        {
+          "type": "file",
+          "path": "../g8-companion.desktop"
+        },
+        {
+          "type": "file",
+          "path": "io.github.Real_Serph.g8-companion-linux.metainfo.xml"
+        },
+        {
+          "type": "file",
+          "path": "../LICENSE"
+        },
+        {
+          "type": "file",
+          "path": "../Notices.txt"
+        },
+        {
+          "type": "file",
+          "path": "g8-companion"
+        },
+        {
+          "type": "file",
+          "path": "../diagnostics.py"
+        },
+        {
+          "type": "file",
+          "path": "../THIRD_PARTY_LICENSES.md"
+        },
+        {
+          "type": "file",
+          "path": "../AppImage-runtime-LICENSE.txt"
+        },
+        "cargo-sources.json"
+      ],
+      "build-commands": [
+        "cargo test --frozen",
+        "cargo build --frozen --release",
+        "install -Dm755 target/release/g8-companion /app/lib/g8-companion/backend",
+        "install -m644 start.py diagnostics.py en.json DANK.md CREDITS.md g8-companion.svg /app/lib/g8-companion/",
+        "install -Dm755 g8-companion /app/bin/g8-companion",
+        "install -Dm644 g8-companion.svg /app/share/icons/hicolor/scalable/apps/io.github.Real_Serph.g8-companion-linux.svg",
+        "sed -e 's/^Icon=g8-companion$/Icon=io.github.Real_Serph.g8-companion-linux/' -e '/^X-AppImage-/d' g8-companion.desktop > io.github.Real_Serph.g8-companion-linux.desktop",
+        "install -Dm644 io.github.Real_Serph.g8-companion-linux.desktop /app/share/applications/io.github.Real_Serph.g8-companion-linux.desktop",
+        "install -Dm644 io.github.Real_Serph.g8-companion-linux.metainfo.xml /app/share/metainfo/io.github.Real_Serph.g8-companion-linux.metainfo.xml",
+        "install -Dm644 -t /app/share/licenses/io.github.Real_Serph.g8-companion-linux LICENSE Notices.txt THIRD_PARTY_LICENSES.md AppImage-runtime-LICENSE.txt"
+      ]
+    }
+  ],
+  "default-branch": "test"
+}
